@@ -1,0 +1,38 @@
+"""Common channel entity implementation."""
+
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.entity import DeviceInfo
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
+
+from .client import GatewayError
+from .const import DOMAIN
+
+
+class GatewayEntity(CoordinatorEntity):
+    _attr_has_entity_name = True
+
+    def __init__(self, coordinator, item):
+        super().__init__(coordinator)
+        self.item = item
+        self.number = int(item["NUMBER"])
+        gateway_id = coordinator.config_entry.unique_id
+        self._attr_unique_id = f"{gateway_id}_{self.number}"
+        self._attr_name = item["NAME"]
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, gateway_id)},
+            name="eNet Mobile Gate",
+            manufacturer="Jung / Gira",
+            model="eNet Mobile Gate",
+            sw_version=coordinator.project.get("FIRMWARE"),
+        )
+
+    @property
+    def state_data(self):
+        return (self.coordinator.data or {}).get(self.number, {})
+
+    async def send(self, state, value=None):
+        try:
+            await self.coordinator.client.set_value(self.number, state, value)
+        except GatewayError as err:
+            raise HomeAssistantError(str(err)) from err
+        await self.coordinator.async_request_refresh()

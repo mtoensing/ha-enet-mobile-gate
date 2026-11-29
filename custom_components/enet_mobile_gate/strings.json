@@ -1,0 +1,21 @@
+{
+  "title": "eNet Mobile Gate",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to eNet Mobile Gate",
+        "data": {
+          "host": "Host / IP address",
+          "port": "TCP port",
+          "invert_cover_position": "Invert cover position (eNet 0 = open)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Cannot connect to the eNet Mobile Gate."
+    },
+    "abort": {
+      "already_configured": "Gateway already configured."
+    }
+  }
+}

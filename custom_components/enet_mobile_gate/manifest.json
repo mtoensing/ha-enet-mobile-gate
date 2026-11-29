@@ -1,0 +1,14 @@
+{
+  "domain": "enet_mobile_gate",
+  "name": "eNet Mobile Gate",
+  "version": "0.1.0",
+  "config_flow": true,
+  "documentation": "https://github.com/mtoensing/ha-enet-mobile-gate",
+  "iot_class": "local_polling",
+  "integration_type": "hub",
+  "requirements": [],
+  "codeowners": [
+    "@mtoensing"
+  ],
+  "issue_tracker": "https://github.com/mtoensing/ha-enet-mobile-gate/issues"
+}
