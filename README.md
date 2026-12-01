@@ -163,6 +163,6 @@ for contributions and the HACS submission checklist.
 
 ## License
 
-[MIT](LICENSE). Original adapter copyright notices are retained. The generic
-integration icon is original artwork under the same license; it is not a
-manufacturer logo.
+[MIT](LICENSE). Original adapter copyright notices are retained. The app icon is from the iOS eNet SMART HOME app by Insta GmbH;
+its artwork is excluded from the MIT code license. See the
+[icon attribution](custom_components/enet_mobile_gate/brand/README.md).
