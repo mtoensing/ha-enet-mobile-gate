@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3
+
+- Use the owner-supplied Gira eNet artwork without the previously added frame.
+- No control, polling or configuration behavior changes.
+
 ## 0.1.2
 
 - Replace the Smart Home app icon with the Gira eNet icon supplied by the owner.
