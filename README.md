@@ -163,6 +163,6 @@ for contributions and the HACS submission checklist.
 
 ## License
 
-[MIT](LICENSE). Original adapter copyright notices are retained. The app icon is from the iOS eNet SMART HOME app by Insta GmbH;
+[MIT](LICENSE). Original adapter copyright notices are retained. The app icon is the Gira eNet artwork supplied by the repository owner;
 its artwork is excluded from the MIT code license. See the
 [icon attribution](ICON-NOTICE.md).

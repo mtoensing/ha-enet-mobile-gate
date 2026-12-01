@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2
+
+- Replace the Smart Home app icon with the Gira eNet icon supplied by the owner.
+- No control, polling or configuration behavior changes.
+
 ## 0.1.1
 
 - Give each gateway channel its own Home Assistant device, linked to the gateway.
