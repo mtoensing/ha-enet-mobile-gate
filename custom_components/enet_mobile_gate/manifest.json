@@ -1,6 +1,9 @@
 {
   "domain": "enet_mobile_gate",
   "name": "eNet Mobile Gate",
+  "categories": [
+    "hubs_protocols.building_automation"
+  ],
   "codeowners": [
     "@mtoensing"
   ],
