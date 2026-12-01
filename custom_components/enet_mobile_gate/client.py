@@ -65,6 +65,17 @@ class GatewayClient:
         data = await self._exchange("PROJECT_LIST_GET", "PROJECT_LIST_RES")
         if not isinstance(data.get("ITEMS"), list) or not data.get("PROJECT_ID"):
             raise GatewayError("Invalid project list")
+        try:
+            for item in data["ITEMS"]:
+                if not isinstance(item, dict) or not isinstance(item.get("TYPE"), str):
+                    raise TypeError("Invalid channel")
+                if item["TYPE"].upper() not in {"BINAER", "DIMMER", "JALOUSIE", "SCENE"}:
+                    continue
+                int(item["NUMBER"])
+                if not isinstance(item.get("NAME"), str):
+                    raise TypeError("Invalid channel name")
+        except (KeyError, TypeError, ValueError) as err:
+            raise GatewayError("Invalid project channel") from err
         return data
 
     async def states(self, channels: list[int]) -> dict[int, dict]:
@@ -102,13 +113,15 @@ class GatewayClient:
                             if number in channels:
                                 values[number] = value
                     return values
+            except (TimeoutError, asyncio.IncompleteReadError) as err:
+                if values:
+                    return values
+                raise GatewayError("No channel states received") from err
             except (
                 OSError,
-                TimeoutError,
                 ValueError,
                 KeyError,
                 TypeError,
-                asyncio.IncompleteReadError,
                 asyncio.LimitOverrunError,
             ) as err:
                 raise GatewayError("Could not read all channel states") from err
@@ -129,7 +142,11 @@ class GatewayClient:
                 raise ValueError("Level must be between 0 and 100")
             data["VALUE"] = value
         result = await self._exchange("ITEM_VALUE_SET", "ITEM_VALUE_RES", VALUES=[data])
-        if not any(int(v.get("NUMBER", -1)) == number for v in result.get("VALUES", [])):
+        try:
+            acknowledged = any(int(v.get("NUMBER", -1)) == number for v in result.get("VALUES", []))
+        except (AttributeError, TypeError, ValueError) as err:
+            raise GatewayError("Invalid command acknowledgement") from err
+        if not acknowledged:
             raise GatewayError("Command acknowledgement missing channel")
 
 

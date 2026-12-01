@@ -48,3 +48,13 @@ async def test_dimmer_scaling():
     assert light.brightness == 255
     await light.async_turn_on(brightness=128)
     c.client.set_value.assert_awaited_once_with(16, "VALUE_DIMM", 50)
+
+
+def test_missing_channel_is_unavailable_without_affecting_other_channels():
+    c = coordinator()
+    known = GatewaySwitch(c, {"NUMBER": 16, "NAME": "Socket"})
+    missing = GatewaySwitch(c, {"NUMBER": 17, "NAME": "Other socket"})
+    assert known.available
+    assert not missing.available
+    c.last_update_success = False
+    assert not known.available

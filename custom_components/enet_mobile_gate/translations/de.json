@@ -9,13 +9,24 @@
           "port": "TCP-Port",
           "invert_cover_position": "Rollladenposition umkehren (eNet 0 = offen)"
         }
+      },
+      "reconfigure": {
+        "title": "eNet Mobile Gate neu konfigurieren",
+        "data": {
+          "host": "Host / IP-Adresse",
+          "port": "TCP-Port",
+          "invert_cover_position": "Rollladenposition umkehren (eNet 0 = offen)"
+        }
       }
     },
     "error": {
-      "cannot_connect": "Keine Verbindung zum eNet Mobile Gate möglich."
+      "cannot_connect": "Keine Verbindung zum eNet Mobile Gate möglich.",
+      "wrong_project": "Das Gateway meldet ein anderes Projekt.",
+      "already_configured": "Gateway bereits eingerichtet."
     },
     "abort": {
-      "already_configured": "Gateway bereits eingerichtet."
+      "already_configured": "Gateway bereits eingerichtet.",
+      "reconfigure_successful": "Konfiguration aktualisiert."
     }
   }
 }

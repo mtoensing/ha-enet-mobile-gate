@@ -17,13 +17,20 @@ class GatewayEntity(CoordinatorEntity):
         self.number = int(item["NUMBER"])
         gateway_id = coordinator.config_entry.unique_id
         self._attr_unique_id = f"{gateway_id}_{self.number}"
-        self._attr_name = item["NAME"]
+        self._attr_name = None
         self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, gateway_id)},
-            name="eNet Mobile Gate",
+            identifiers={(DOMAIN, f"{gateway_id}_{self.number}")},
+            name=item["NAME"],
             manufacturer="Jung / Gira",
-            model="eNet Mobile Gate",
-            sw_version=coordinator.project.get("FIRMWARE"),
+            model=f"eNet {item.get('TYPE', 'channel')}",
+            via_device=(DOMAIN, gateway_id),
+        )
+
+    @property
+    def available(self):
+        return super().available and (
+            self.item.get("TYPE", "").upper() == "SCENE"
+            or self.number in (self.coordinator.data or {})
         )
 
     @property

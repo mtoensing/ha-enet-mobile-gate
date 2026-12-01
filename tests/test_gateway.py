@@ -122,15 +122,14 @@ async def test_malformed_json():
 
 
 @pytest.mark.asyncio
-async def test_missing_channels_times_out():
+async def test_missing_channel_preserves_other_states():
     async def handler(request, writer):
         writer.write(frame({"CMD": "ITEM_UPDATE_IND", "VALUES": [{"NUMBER": 16, "VALUE": "0"}]}))
         await writer.drain()
         await asyncio.sleep(0.3)
 
     async with gateway(handler) as client:
-        with pytest.raises(GatewayError):
-            await client.states([16, 17])
+        assert await client.states([16, 17]) == {16: {"NUMBER": 16, "VALUE": "0"}}
 
 
 def test_filter_types_and_unknown_values():
@@ -138,3 +137,24 @@ def test_filter_types_and_unknown_values():
     assert len(active_items({"ITEMS": items})) == 3
     for state in [{}, {"VALUE": "-1"}, {"VALUE": "255"}, {"VALUE": None}]:
         assert level(state) is None
+
+
+@pytest.mark.parametrize("values", [None, [None], [{"NUMBER": "invalid"}]])
+async def test_invalid_acknowledgement_is_gateway_error(values):
+    async def handler(request, writer):
+        writer.write(frame({"CMD": "ITEM_VALUE_RES", "VALUES": values}))
+        await writer.drain()
+
+    async with gateway(handler) as client:
+        with pytest.raises(GatewayError):
+            await client.set_value(16, "ON")
+
+
+async def test_no_channel_states_is_error():
+    async def handler(request, writer):
+        writer.write(frame({"CMD": "ITEM_UPDATE_IND", "VALUES": []}))
+        await writer.drain()
+
+    async with gateway(handler) as client:
+        with pytest.raises(GatewayError):
+            await client.states([16])

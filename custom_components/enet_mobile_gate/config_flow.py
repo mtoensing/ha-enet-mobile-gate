@@ -25,6 +25,13 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 # Project IDs are local, so include host to avoid cross-gateway collisions.
                 await self.async_set_unique_id(f"{user_input[CONF_HOST]}:{project['PROJECT_ID']}")
                 self._abort_if_unique_id_configured()
+                for existing in self._async_current_entries():
+                    if (
+                        existing.data.get(CONF_HOST) == user_input[CONF_HOST]
+                        and existing.data.get(CONF_PORT) == user_input[CONF_PORT]
+                    ):
+                        return self.async_abort(reason="already_configured")
+                user_input["project_id"] = str(project["PROJECT_ID"])
                 return self.async_create_entry(title="eNet Mobile Gate", data=user_input)
         return self.async_show_form(
             step_id="user",
@@ -36,6 +43,57 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     vol.Required(CONF_PORT, default=PORT): vol.All(
                         vol.Coerce(int), vol.Range(min=1, max=65535)
                     ),
+                }
+            ),
+        )
+
+    async def async_step_reconfigure(self, user_input=None):
+        """Change the address without changing registry identities."""
+        entry = self._get_reconfigure_entry()
+        errors = {}
+        if user_input is not None:
+            user_input = dict(user_input)
+            user_input[CONF_HOST] = user_input[CONF_HOST].strip()
+            try:
+                project = await GatewayClient(
+                    user_input[CONF_HOST], user_input[CONF_PORT]
+                ).project()
+            except GatewayError:
+                errors["base"] = "cannot_connect"
+            else:
+                expected = entry.data.get("project_id")
+                if expected is None and entry.unique_id:
+                    expected = entry.unique_id.rsplit(":", 1)[-1]
+                if expected is None or str(project["PROJECT_ID"]) != str(expected):
+                    errors["base"] = "wrong_project"
+                elif any(
+                    other.entry_id != entry.entry_id
+                    and other.data.get(CONF_HOST) == user_input[CONF_HOST]
+                    and other.data.get(CONF_PORT) == user_input[CONF_PORT]
+                    for other in self._async_current_entries()
+                ):
+                    errors["base"] = "already_configured"
+                else:
+                    # The legacy ID includes the original address. Keep it permanently:
+                    # all existing entity and device registry IDs are derived from it.
+                    user_input["project_id"] = str(project["PROJECT_ID"])
+                    return self.async_update_reload_and_abort(entry, data_updates=user_input)
+        defaults = user_input or entry.data
+        return self.async_show_form(
+            step_id="reconfigure",
+            errors=errors,
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_HOST, default=defaults[CONF_HOST]): vol.All(
+                        str, vol.Length(min=1)
+                    ),
+                    vol.Required(CONF_PORT, default=defaults[CONF_PORT]): vol.All(
+                        vol.Coerce(int), vol.Range(min=1, max=65535)
+                    ),
+                    vol.Required(
+                        "invert_cover_position",
+                        default=defaults.get("invert_cover_position", True),
+                    ): bool,
                 }
             ),
         )

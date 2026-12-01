@@ -1,86 +1,168 @@
-# eNet Mobile Gate für Home Assistant
+# eNet Mobile Gate for Home Assistant
 
-Experimentelle Custom Integration, portiert aus dem Gateway-Teil von
-[stoffel7/ioBroker.enet](https://github.com/stoffel7/ioBroker.enet) (MIT).
-Upstream-Basis: `118f8114b0caa084639c3b36f7c38989bbd82381`, Adapter 2.0.10.
+[![Tests](https://github.com/mtoensing/ha-enet-mobile-gate/actions/workflows/tests.yml/badge.svg)](https://github.com/mtoensing/ha-enet-mobile-gate/actions/workflows/tests.yml)
+[![Validate](https://github.com/mtoensing/ha-enet-mobile-gate/actions/workflows/validate.yml/badge.svg)](https://github.com/mtoensing/ha-enet-mobile-gate/actions/workflows/validate.yml)
 
-Unterstützt das ältere **Jung/Gira eNet Mobile Gate** über lokales TCP,
-Port 9050, Protokoll 0.03. Für den neueren eNet Smart Home Server ist diese
-Integration nicht geeignet.
+![Integration icon](custom_components/enet_mobile_gate/brand/icon.png)
+
+Control the older **Jung/Gira eNet Mobile Gate** locally from Home Assistant,
+without ioBroker or a cloud service. Supports the gateway's TCP interface on
+port 9050, protocol 0.03. **The newer eNet Smart Home Server is not supported.**
+
+This is an independent community integration, not an official Jung/Gira or
+Home Assistant Core integration. The protocol implementation was ported from
+[stoffel7/ioBroker.enet](https://github.com/stoffel7/ioBroker.enet), adapter 2.0.10,
+commit `118f8114b0caa084639c3b36f7c38989bbd82381`, under the MIT license.
+
+## Requirements
+
+- Home Assistant 2026.11.0 or newer.
+- An already configured eNet Mobile Gate and paired actuators.
+- Direct network access from Home Assistant to the gateway's TCP port 9050.
+- No username or password is required by this gateway interface.
 
 ## Installation
 
-### Mit HACS
+### HACS
 
-Dieses Repository in HACS als benutzerdefiniertes Repository der Kategorie
-**Integration** hinzufügen: `https://github.com/mtoensing/ha-enet-mobile-gate`.
-Danach **eNet Mobile Gate** herunterladen, Home Assistant neu starten und
-die Integration unter **Einstellungen → Geräte & Dienste** hinzufügen.
+Until this repository is included in the default HACS catalog, add
+`https://github.com/mtoensing/ha-enet-mobile-gate` as a **custom repository**,
+category **Integration**. Download **eNet Mobile Gate**, restart Home Assistant,
+then add it under **Settings → Devices & services → Add integration**.
 
-### Manuell
+[Open repository in HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=mtoensing&repository=ha-enet-mobile-gate&category=integration)
 
-1. Den Ordner `custom_components/enet_mobile_gate` nach
-   `<Home-Assistant-Konfiguration>/custom_components/enet_mobile_gate` kopieren.
-2. Home Assistant neu starten.
-3. Unter **Einstellungen → Geräte & Dienste → Integration hinzufügen**
-   nach **eNet Mobile Gate** suchen.
-4. IP-Adresse und TCP-Port (9050) angeben. Benutzername und Passwort sind
-   für diese Gateway-Schnittstelle nicht erforderlich.
+### Manual installation
 
-Die Verbindung benötigt direkten Netzwerkzugriff zum Gateway.
-Die Integration arbeitet eigenständig und benötigt keinen ioBroker.
+1. Download a release from [GitHub Releases](https://github.com/mtoensing/ha-enet-mobile-gate/releases).
+2. Copy `custom_components/enet_mobile_gate` to the same location inside your
+   Home Assistant configuration directory.
+3. Restart Home Assistant.
+4. Open **Settings → Devices & services → Add integration → eNet Mobile Gate**.
 
-## Funktionen
+## Configuration
 
-| eNet-Typ | Home Assistant | Funktionen |
+| Field | Meaning |
+| --- | --- |
+| Host / IP address | Network address of your Mobile Gate |
+| TCP port | Defaults to `9050` |
+| Invert cover position | Enabled by default: eNet 0% is interpreted as fully open |
+
+Home Assistant uses 100% for fully open covers. Verify the direction during
+an intentional, supervised first movement and change this setting if needed.
+
+To change these settings later, open the integration entry's **⋮ → Reconfigure**
+menu. The new connection and project ID are checked before saving. Changing
+the address preserves existing entity IDs, device identifiers, names and
+references in automations. Use reconfiguration instead of deleting the entry.
+
+The project ID is local to the gateway, not a globally unique hardware ID.
+Another gateway with the same project ID cannot be distinguished reliably.
+Automatic identification after deleting and recreating the integration, or
+adding the same gateway through a different hostname, is not guaranteed.
+
+## Supported functions
+
+| Gateway channel | Home Assistant entity | Functions |
 | --- | --- | --- |
-| Binaer | Schalter | Ein/Aus, Zustandsabfrage |
-| Dimmer | Licht | Ein/Aus, Helligkeit 0–100 % |
-| Jalousie | Rollladen | Öffnen, Schließen, Position |
-| Scene | Szene | Abrufen; standardmäßig deaktiviert |
+| Binaer | Switch | On/off and reported state |
+| Dimmer | Light | On/off and brightness |
+| Jalousie | Cover | Open, close, set position |
+| Scene | Scene | Activate; disabled by default |
 
-Es werden nur konfigurierte Kanäle angelegt; Typ NONE wird ignoriert.
-Szenen sind zunächst deaktiviert, weil das Gateway auch unbenutzte
-Szenenplätze und globale Sammelfunktionen meldet. Gewünschte Szenen können
-in der Entitätenverwaltung einzeln aktiviert werden.
+Channels of type `NONE` are ignored. Scenes are disabled by default because
+the gateway also reports unused scene slots and global group functions.
+Enable only the scenes you intend to use in the entity settings.
 
-Zustände werden alle 15 Sekunden gesammelt abgefragt. Die Verbindung ist
-kurzlebig wie beim ursprünglichen Adapter. Nach einem Verbindungsfehler
-werden Entitäten nicht verfügbar; die nächste Abfrage versucht die Verbindung
-neu. Schaltbefehle werden bei Fehlern nicht automatisch wiederholt.
+There are no integration-specific actions, triggers or conditions. Use the
+standard Home Assistant switch, light, cover and scene actions and state-based
+automations.
 
-Unbekannte Werte (`-1`, `UNDEFINED`) bleiben unbekannt. Eine bestätigte
-Befehlsannahme ist noch kein Nachweis einer ausgeführten physischen Bewegung.
+## Disable individual devices
 
-## Grenzen der ersten Version
+Each channel has its own device, connected to the Mobile Gate gateway device.
+Open **Settings → Devices & services → Devices**, select the socket or other
+channel, open its device settings and turn off **Enable device**. To disable
+only an entity, use its entity settings instead.
 
-- Am echten Gateway sind Projektliste und alle zehn aktiven Kanalzustände
-  erfolgreich gelesen worden (Firmware 0.91, 29.11.2026).
-- Physisches Schalten, Dimmen, Szenenabruf und Rollladenbewegung sind noch
-  nicht am echten Gerät getestet. Die Befehle folgen dem ioBroker-Quellcode.
-- Home Assistant definiert 100 % als offen. Standardmäßig wird eNet 0 %
-  als offen angenommen und die Position invertiert. Diese Richtung muss bei
-  der ersten kontrollierten Fahrt geprüft werden; sie kann bei der Einrichtung
-  über „Rollladenposition umkehren“ geändert werden.
-- Keine Stopptaste und keine Lamellensteuerung: Im ausgewerteten
-  Gateway-Adapter gibt es dafür keinen eindeutigen Befehl.
-- Kein automatisches Anlernen, keine UDP-Suche und keine Übernahme von
-  ioBroker-Automationen. Änderungen der Gateway-Kanalkonfiguration werden
-  nach Neuladen der Integration übernommen.
-- Parallelbetrieb mit ioBroker wurde nur durch einzelne Leseabfragen
-  geprüft; ein Dauertest steht aus.
-- Experimentelle erste Version; noch kein vollständiger Test in einer laufenden
-  Home-Assistant-Installation.
+Disabled channels are excluded from the next scheduled status request.
+If all channels are disabled, no channel status request is sent. Disabling a
+socket in Home Assistant does **not** physically turn it off. Enable it again
+through the same settings; Home Assistant may reload the integration after a
+short delay.
 
-## Entwicklung
+When upgrading from 0.1.0, existing entities move to their channel devices
+without changing their entity IDs. Areas and labels assigned to the old
+shared gateway device are not automatically copied to channel devices.
+Previously disabled entities may only receive their new device association
+when enabled again.
+
+## Updates and failures
+
+Enabled channel states are collected every 15 seconds using a short-lived TCP
+connection, following the original adapter. State updates can therefore lag
+behind a wall switch or movement. Gateway configuration changes are picked up
+when the integration is reloaded.
+
+If only some channel states arrive before a timeout or connection close, those
+states remain usable and missing channels become unavailable. A failed request
+with no states makes the polled entities unavailable. The next scheduled poll
+tries again. Unknown values (`-1`, `UNDEFINED`) remain unknown.
+
+Control commands are **never retried automatically**. An acknowledgement means
+that a command was accepted, not that physical movement has completed.
+
+## Limitations and testing
+
+- Tested with Mobile Gate firmware 0.91. Other firmware needs independent testing.
+- Protocol and entity tests use a simulated local TCP gateway and do not operate
+  real devices. See [the test suite](tests) for the covered cases.
+- A supervised cover movement was confirmed on one installation. Physical
+  switching, dimming and scene activation still need wider device testing.
+- No stop command or slat-angle control: the examined protocol implementation
+  does not establish a reliable command for these functions.
+- No automatic discovery, actuator pairing or migration of ioBroker automations.
+- Continuous operation alongside ioBroker has not been validated.
+
+## Troubleshooting
+
+- **Cannot connect:** check the gateway address and ensure TCP port 9050 is
+  reachable from Home Assistant. This integration is not for the Smart Home Server.
+- **A channel is unavailable:** check whether it reports a state at the gateway;
+  the integration retries on the next poll. Reload after changing gateway channels.
+- **A socket is still visible:** hiding and disabling are different settings;
+  disable the device or entity to stop its polling.
+- **Wrong cover direction:** change the inversion setting through Reconfigure.
+- **Different project:** reconfiguration refuses an address reporting a different
+  project. Confirm that you selected the original gateway and project.
+
+For problems, open a [GitHub issue](https://github.com/mtoensing/ha-enet-mobile-gate/issues)
+with Home Assistant version, gateway firmware, channel type and relevant error
+messages. Remove personal names, addresses and credentials from logs.
+
+## Removal
+
+Remove the integration entry under **Settings → Devices & services**. If using
+HACS, remove its download there as well; for manual installations remove the
+`custom_components/enet_mobile_gate` directory. Restart Home Assistant after
+removing the integration files. Physical gateway configuration is unaffected.
+
+## Development
 
 ```sh
 python3.14 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
-.venv/bin/python -m pytest
+.venv/bin/python -m pytest -q
 .venv/bin/ruff check custom_components tests
+.venv/bin/ruff format --check custom_components tests
 ```
 
-Tests verwenden ein lokales simuliertes TCP-Gateway; sie schalten keine
-realen Geräte. Die Lizenz und Urheberhinweise des ioBroker-Adapters stehen
-in `LICENSE`.
+The public CI also runs HACS validation and Home Assistant hassfest.
+See [CHANGELOG.md](CHANGELOG.md) for releases and [CONTRIBUTING.md](CONTRIBUTING.md)
+for contributions and the HACS submission checklist.
+
+## License
+
+[MIT](LICENSE). Original adapter copyright notices are retained. The generic
+integration icon is original artwork under the same license; it is not a
+manufacturer logo.
