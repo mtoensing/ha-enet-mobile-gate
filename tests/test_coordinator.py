@@ -39,9 +39,11 @@ async def test_disabled_channel_and_reenable(tmp_path):
 
 
 def test_channel_device_preserves_entity_identity():
-    coordinator = SimpleNamespace(config_entry=SimpleNamespace(unique_id="gateway"))
+    coordinator = SimpleNamespace(
+        config_entry=SimpleNamespace(unique_id="gateway"), gateway_device_id="gateway-device"
+    )
     socket = GatewaySwitch(coordinator, {"NUMBER": 16, "TYPE": "Binaer", "NAME": "Socket"})
     assert socket.unique_id == "gateway_16"
     assert socket.device_info["identifiers"] == {(DOMAIN, "gateway_16")}
-    assert socket.device_info["via_device"] == (DOMAIN, "gateway")
+    assert socket.device_info["via_device_id"] == "gateway-device"
     assert socket.device_info["name"] == "Socket"

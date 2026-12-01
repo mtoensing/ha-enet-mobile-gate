@@ -23,7 +23,7 @@ class GatewayEntity(CoordinatorEntity):
             name=item["NAME"],
             manufacturer="Jung / Gira",
             model=f"eNet {item.get('TYPE', 'channel')}",
-            via_device=(DOMAIN, gateway_id),
+            via_device_id=coordinator.gateway_device_id,
         )
 
     @property

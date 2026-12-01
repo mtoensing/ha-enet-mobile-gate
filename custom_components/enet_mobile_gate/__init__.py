@@ -59,7 +59,7 @@ async def async_setup_entry(hass, entry):
         raise ConfigEntryNotReady(str(err)) from err
     coordinator = GatewayCoordinator(hass, entry, client, project)
     await coordinator.async_config_entry_first_refresh()
-    dr.async_get(hass).async_get_or_create(
+    gateway_device = dr.async_get(hass).async_get_or_create(
         config_entry_id=entry.entry_id,
         identifiers={(DOMAIN, entry.unique_id)},
         name="eNet Mobile Gate",
@@ -67,6 +67,7 @@ async def async_setup_entry(hass, entry):
         model="eNet Mobile Gate",
         sw_version=project.get("FIRMWARE"),
     )
+    coordinator.gateway_device_id = gateway_device.id
     entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True

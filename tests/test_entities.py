@@ -12,6 +12,7 @@ from custom_components.enet_mobile_gate.switch import GatewaySwitch
 
 def coordinator(value="29", state="ON", invert=True):
     return SimpleNamespace(
+        gateway_device_id="gateway-device",
         config_entry=SimpleNamespace(unique_id="test", data={"invert_cover_position": invert}),
         project={"FIRMWARE": "0.91"},
         data={16: {"VALUE": value, "STATE": state}},
