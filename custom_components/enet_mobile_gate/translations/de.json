@@ -28,5 +28,40 @@
       "already_configured": "Gateway bereits eingerichtet.",
       "reconfigure_successful": "Konfiguration aktualisiert."
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Optionen",
+        "description": "Lege fest, ob die Szenen des Gateways angelegt werden. Wähle für jeden Rollladenkanal, wie er gesteuert wird:\n- **eNet**: eNet-Aktor mit Positionsrückmeldung.\n- **Kurzes Fahren über separate Taster**: Taster-Aktor ohne Rückmeldung (z. B. Gira Funkbus); Auf/Ab per langem Tastendruck, zusätzliche Tasten für kurz hoch/runter.\n- **Kurzes Fahren über leichte Änderung des Zielwerts**: Taster-Aktor ohne Rückmeldung; der Rollladen steht auf 50 %. Über 75 % öffnet ganz, 51–75 % fährt kurz hoch, 25–49 % kurz runter, unter 25 % schließt ganz.",
+        "data": {
+          "import_scenes": "Szenen des Gateways übernehmen",
+          "release_delay": "Dauer des langen Tastendrucks",
+          "reset_delay": "Zurück auf 50 % nach"
+        }
+      }
+    },
+    "abort": {
+      "not_loaded": "Die Integration muss geladen sein, um diese Optionen zu ändern."
+    }
+  },
+  "entity": {
+    "button": {
+      "step_up": {
+        "name": "Kurz hoch"
+      },
+      "step_down": {
+        "name": "Kurz runter"
+      }
+    }
+  },
+  "selector": {
+    "channel_mode": {
+      "options": {
+        "enet": "eNet (mit Positionsrückmeldung)",
+        "buttons": "Kurzes Fahren über separate Taster",
+        "position": "Kurzes Fahren über leichte Änderung des Zielwerts"
+      }
+    }
   }
 }

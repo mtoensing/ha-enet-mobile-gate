@@ -78,6 +78,46 @@ There are no integration-specific actions, triggers or conditions. Use the
 standard Home Assistant switch, light, cover and scene actions and state-based
 automations.
 
+## Options
+
+Under **Settings → Devices & services → eNet Mobile Gate → Configure**:
+
+- **Import gateway scenes** (default: on). Switch off to skip the gateway scenes;
+  scene entities and devices created earlier are removed.
+- **Control mode** for every blind channel (see below).
+- **Long press duration** (default 2 s) and **Return to 50 % after** (default 0.5 s;
+  use 2.5 s with HomeKit or a Matter bridge, see below).
+
+Changing an option reloads the integration.
+
+## Blind control modes
+
+The project list does not reveal which technology a blind channel uses, so each
+blind channel can be set to one of three modes:
+
+| Mode | For | Behavior |
+|---|---|---|
+| **eNet** (default) | eNet actuators with feedback | Position control and state polling, as before. |
+| **Short moves via separate buttons** | Push-button actuators, e.g. older Gira Funkbus actuators via the radio bus converter | Open/close by long press, stop by short press, extra **Step up** / **Step down** buttons. Assumed open/closed state (like MQTT `optimistic: true`), restored after a restart. |
+| **Short moves via small position changes** | Push-button actuators | The cover rests at 50 %. A target above 75 % opens fully, 51–75 % steps up, 25–49 % steps down, below 25 % closes fully. Afterwards the cover returns to 50 %. No extra buttons. |
+
+Right after the first setup all blind channels use the eNet mode. Push-button
+actuators then show up as unavailable, and the log lists them as channels without
+a state; set their control mode in the options. Push-button actuators never
+report a state, so they are not polled. The commands
+match the eNet app: a long press is `STATE` ON/OFF with `LONG_CLICK` ON, released
+with `LONG_CLICK` OFF after the configured duration; a short press is `STATE`
+ON/OFF without `LONG_CLICK` (`ON` = up). Any short press stops a moving blind.
+
+> [!TIP]
+> **Using HomeKit or a Matter bridge?** With the mode *Short moves via small
+> position changes*, set **Return to 50 % after** to **2.5 s**. HomeKit and Matter
+> controllers (Apple Home, Alexa, Google Home) report changes in intervals and
+> briefly keep showing the target they sent. With the default 0.5 s the cover is
+> back at 50 % before they notice the change, so they keep showing the old target
+> or miss the return to 50 %. Home Assistant itself shows the state correctly with
+> any value.
+
 ## Disable individual devices
 
 Each channel has its own device, connected to the Mobile Gate gateway device.

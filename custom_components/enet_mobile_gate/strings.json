@@ -28,5 +28,40 @@
       "already_configured": "Gateway already configured.",
       "reconfigure_successful": "Configuration updated."
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options",
+        "description": "Choose whether the gateway scenes are created. For each blind channel choose how it is controlled:\n- **eNet**: eNet actuator with position feedback.\n- **Short moves via separate buttons**: push-button actuator without feedback (e.g. Gira Funkbus); open/close by long press, extra buttons step up/down.\n- **Short moves via small position changes**: push-button actuator without feedback; the cover rests at 50 %. Above 75 % opens fully, 51–75 % steps up, 25–49 % steps down, below 25 % closes fully.",
+        "data": {
+          "import_scenes": "Import gateway scenes",
+          "release_delay": "Long press duration",
+          "reset_delay": "Return to 50 % after"
+        }
+      }
+    },
+    "abort": {
+      "not_loaded": "The integration must be loaded to change these options."
+    }
+  },
+  "entity": {
+    "button": {
+      "step_up": {
+        "name": "Step up"
+      },
+      "step_down": {
+        "name": "Step down"
+      }
+    }
+  },
+  "selector": {
+    "channel_mode": {
+      "options": {
+        "enet": "eNet (position feedback)",
+        "buttons": "Short moves via separate buttons",
+        "position": "Short moves via small position changes"
+      }
+    }
   }
 }
