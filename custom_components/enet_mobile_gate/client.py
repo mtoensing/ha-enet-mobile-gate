@@ -99,6 +99,7 @@ class GatewayClient:
         async with self._lock:
             writer = None
             values: dict[int, dict] = {}
+            signed_in = False
             try:
                 async with asyncio.timeout(self.timeout):
                     reader, writer = await asyncio.open_connection(
@@ -124,6 +125,9 @@ class GatewayClient:
                             raise GatewayError(
                                 f"Gateway rejected channel sign-in (STATE {msg.get('STATE')})"
                             )
+                        if msg.get("CMD") == "ITEM_VALUE_SIGN_IN_RES":
+                            signed_in = True
+                            continue
                         if msg.get("CMD") != "ITEM_UPDATE_IND":
                             continue
                         for value in msg.get("VALUES", []):
@@ -132,7 +136,10 @@ class GatewayClient:
                                 values[number] = value
                     return values
             except (TimeoutError, asyncio.IncompleteReadError) as err:
-                if values:
+                # Channels that never report a state (e.g. push-button actuators)
+                # must not block setup: once the gateway has confirmed the
+                # sign-in it is reachable and working.
+                if values or signed_in:
                     return values
                 raise GatewayError("No channel states received") from err
             except (

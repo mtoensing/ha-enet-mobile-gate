@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.3-fix2
+
+- Setup no longer fails with "No channel states received" when the gateway
+  confirms the sign-in but some or all channels never report a state. Such
+  channels stay unavailable and are logged. Setup still fails if the gateway does
+  not answer at all.
+
 ## 0.1.3-fix1
 
 - Sign in only to channels the gateway reports as occupied

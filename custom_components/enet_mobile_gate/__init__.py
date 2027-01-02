@@ -28,6 +28,7 @@ class GatewayCoordinator(DataUpdateCoordinator):
         self.client = client
         self.project = project
         self.items = active_items(project, used)
+        self._silent_logged = []
 
     async def _async_update_data(self):
         registry = er.async_get(self.hass)
@@ -46,9 +47,14 @@ class GatewayCoordinator(DataUpdateCoordinator):
         if not channels:
             return {}
         try:
-            return await self.client.states(channels)
+            data = await self.client.states(channels)
         except GatewayError as err:
             raise UpdateFailed(str(err)) from err
+        silent = sorted(set(channels) - set(data))
+        if silent and silent != self._silent_logged:
+            _LOGGER.info("No state from channels %s; they stay unavailable", silent)
+        self._silent_logged = silent
+        return data
 
 
 async def async_setup_entry(hass, entry):
