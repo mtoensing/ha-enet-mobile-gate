@@ -158,3 +158,90 @@ async def test_no_channel_states_is_error():
     async with gateway(handler) as client:
         with pytest.raises(GatewayError):
             await client.states([16])
+
+
+@pytest.mark.asyncio
+async def test_used_channels():
+    async def handler(request, writer):
+        assert request["CMD"] == "GET_CHANNEL_INFO_ALL_REQ"
+        devices = [0] * 40
+        for number in (16, 17, 24):
+            devices[number] = 1
+        writer.write(frame({"CMD": "GET_CHANNEL_INFO_ALL_RES", "DEVICES": devices}))
+        await writer.drain()
+
+    async with gateway(handler) as client:
+        assert await client.used_channels() == {16, 17, 24}
+
+
+@pytest.mark.asyncio
+async def test_used_channels_invalid():
+    async def handler(request, writer):
+        writer.write(frame({"CMD": "GET_CHANNEL_INFO_ALL_RES"}))
+        await writer.drain()
+
+    async with gateway(handler) as client:
+        with pytest.raises(GatewayError):
+            await client.used_channels()
+
+
+@pytest.mark.asyncio
+async def test_sign_in_rejected_by_gateway():
+    async def handler(request, writer):
+        assert request["CMD"] == "ITEM_VALUE_SIGN_IN_REQ"
+        writer.write(frame({"CMD": "INDICATION", "STATE": -12}))
+        await writer.drain()
+        await asyncio.sleep(1)
+
+    async with gateway(handler) as client:
+        with pytest.raises(GatewayError, match="rejected channel sign-in"):
+            await client.states([16, 23, 42])
+
+
+def test_active_items_only_used_channels():
+    project = {
+        "ITEMS": [
+            {"NUMBER": 0, "NAME": "Szene 1", "TYPE": "Scene"},
+            {"NUMBER": 16, "NAME": "SchlaZi", "TYPE": "Jalousie"},
+            {"NUMBER": 23, "NAME": "Funktion", "TYPE": "Jalousie"},
+            {"NUMBER": 42, "NAME": "MasterDimmen", "TYPE": "Binaer"},
+        ]
+    }
+    assert [i["NUMBER"] for i in active_items(project)] == [16, 23, 42]
+    assert [i["NUMBER"] for i in active_items(project, {16, 17})] == [16]
+
+
+@pytest.mark.asyncio
+async def test_silent_channels_after_sign_in_do_not_fail():
+    """Channels that never report must not block setup; a confirmed sign-in is enough."""
+
+    async def handler(request, writer):
+        assert request["CMD"] == "ITEM_VALUE_SIGN_IN_REQ"
+        writer.write(frame({"CMD": "ITEM_VALUE_SIGN_IN_RES", "ITEMS": request["ITEMS"]}))
+        await writer.drain()
+        await asyncio.sleep(1)
+
+    async with gateway(handler) as client:
+        assert await client.states([17, 18]) == {}
+
+
+@pytest.mark.asyncio
+async def test_partial_states_after_sign_in():
+    async def handler(request, writer):
+        writer.write(frame({"CMD": "ITEM_VALUE_SIGN_IN_RES", "ITEMS": request["ITEMS"]}))
+        writer.write(frame({"CMD": "ITEM_UPDATE_IND", "VALUES": [{"NUMBER": "16", "VALUE": "40"}]}))
+        await writer.drain()
+        await asyncio.sleep(1)
+
+    async with gateway(handler) as client:
+        assert await client.states([16, 18]) == {16: {"NUMBER": "16", "VALUE": "40"}}
+
+
+@pytest.mark.asyncio
+async def test_no_answer_at_all_still_fails():
+    async def handler(request, writer):
+        await asyncio.sleep(1)
+
+    async with gateway(handler) as client:
+        with pytest.raises(GatewayError, match="No channel states received"):
+            await client.states([16])

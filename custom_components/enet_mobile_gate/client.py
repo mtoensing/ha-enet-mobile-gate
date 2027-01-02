@@ -78,6 +78,20 @@ class GatewayClient:
             raise GatewayError("Invalid project channel") from err
         return data
 
+    async def used_channels(self) -> set[int]:
+        """Channels the gateway reports as occupied by an actuator.
+
+        The project list can contain channels that are named and typed but not
+        paired (e.g. leftovers) as well as internal channels. Signing in to such
+        channels makes some gateways reject the whole request with an
+        INDICATION error, so only occupied channels are subscribed.
+        """
+        data = await self._exchange("GET_CHANNEL_INFO_ALL_REQ", "GET_CHANNEL_INFO_ALL_RES")
+        devices = data.get("DEVICES")
+        if not isinstance(devices, list):
+            raise GatewayError("Invalid channel info")
+        return {number for number, used in enumerate(devices) if used}
+
     async def states(self, channels: list[int]) -> dict[int, dict]:
         """Subscribe briefly and collect the initial pushed state of each channel."""
         if not channels:
@@ -85,6 +99,7 @@ class GatewayClient:
         async with self._lock:
             writer = None
             values: dict[int, dict] = {}
+            signed_in = False
             try:
                 async with asyncio.timeout(self.timeout):
                     reader, writer = await asyncio.open_connection(
@@ -106,6 +121,13 @@ class GatewayClient:
                         msg = json.loads((await reader.readuntil(TERMINATOR))[:-4])
                         if not isinstance(msg, dict):
                             raise GatewayError("Expected a JSON object")
+                        if msg.get("CMD") == "INDICATION" and _is_error(msg.get("STATE")):
+                            raise GatewayError(
+                                f"Gateway rejected channel sign-in (STATE {msg.get('STATE')})"
+                            )
+                        if msg.get("CMD") == "ITEM_VALUE_SIGN_IN_RES":
+                            signed_in = True
+                            continue
                         if msg.get("CMD") != "ITEM_UPDATE_IND":
                             continue
                         for value in msg.get("VALUES", []):
@@ -114,7 +136,10 @@ class GatewayClient:
                                 values[number] = value
                     return values
             except (TimeoutError, asyncio.IncompleteReadError) as err:
-                if values:
+                # Channels that never report a state (e.g. push-button actuators)
+                # must not block setup: once the gateway has confirmed the
+                # sign-in it is reachable and working.
+                if values or signed_in:
                     return values
                 raise GatewayError("No channel states received") from err
             except (
@@ -150,12 +175,21 @@ class GatewayClient:
             raise GatewayError("Command acknowledgement missing channel")
 
 
-def active_items(project: dict) -> list[dict]:
+def active_items(project: dict, used: set[int] | None = None) -> list[dict]:
+    """Switch, dimmer and blind channels; optionally only occupied ones."""
     return [
         item
         for item in project["ITEMS"]
         if str(item.get("TYPE", "")).upper() in {"BINAER", "DIMMER", "JALOUSIE"}
+        and (used is None or int(item["NUMBER"]) in used)
     ]
+
+
+def _is_error(state: Any) -> bool:
+    try:
+        return int(state) < 0
+    except (TypeError, ValueError):
+        return False
 
 
 def level(state: dict) -> int | None:

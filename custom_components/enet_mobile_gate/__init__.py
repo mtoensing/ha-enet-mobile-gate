@@ -11,11 +11,13 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from .client import GatewayClient, GatewayError, active_items
 from .const import DOMAIN
 
+_LOGGER = logging.getLogger(__name__)
+
 PLATFORMS = [Platform.SWITCH, Platform.LIGHT, Platform.COVER, Platform.SCENE]
 
 
 class GatewayCoordinator(DataUpdateCoordinator):
-    def __init__(self, hass, entry, client, project):
+    def __init__(self, hass, entry, client, project, used=None):
         super().__init__(
             hass,
             logging.getLogger(__name__),
@@ -25,7 +27,8 @@ class GatewayCoordinator(DataUpdateCoordinator):
         )
         self.client = client
         self.project = project
-        self.items = active_items(project)
+        self.items = active_items(project, used)
+        self._silent_logged = []
 
     async def _async_update_data(self):
         registry = er.async_get(self.hass)
@@ -44,9 +47,14 @@ class GatewayCoordinator(DataUpdateCoordinator):
         if not channels:
             return {}
         try:
-            return await self.client.states(channels)
+            data = await self.client.states(channels)
         except GatewayError as err:
             raise UpdateFailed(str(err)) from err
+        silent = sorted(set(channels) - set(data))
+        if silent and silent != self._silent_logged:
+            _LOGGER.info("No state from channels %s; they stay unavailable", silent)
+        self._silent_logged = silent
+        return data
 
 
 async def async_setup_entry(hass, entry):
@@ -57,7 +65,19 @@ async def async_setup_entry(hass, entry):
         project = await client.project()
     except GatewayError as err:
         raise ConfigEntryNotReady(str(err)) from err
-    coordinator = GatewayCoordinator(hass, entry, client, project)
+    try:
+        used = await client.used_channels()
+    except GatewayError as err:
+        # Older firmware may not answer; fall back to all typed channels.
+        _LOGGER.warning("Could not read occupied channels, using project list: %s", err)
+        used = None
+    else:
+        skipped = sorted(
+            int(i["NUMBER"]) for i in active_items(project) if int(i["NUMBER"]) not in used
+        )
+        if skipped:
+            _LOGGER.info("Ignoring channels not occupied on the gateway: %s", skipped)
+    coordinator = GatewayCoordinator(hass, entry, client, project, used)
     await coordinator.async_config_entry_first_refresh()
     gateway_device = dr.async_get(hass).async_get_or_create(
         config_entry_id=entry.entry_id,

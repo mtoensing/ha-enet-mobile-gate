@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.1.3-fix2
+
+- Setup no longer fails with "No channel states received" when the gateway
+  confirms the sign-in but some or all channels never report a state. Such
+  channels stay unavailable and are logged. Setup still fails if the gateway does
+  not answer at all.
+
+## 0.1.3-fix1
+
+- Sign in only to channels the gateway reports as occupied
+  (`GET_CHANNEL_INFO_ALL_REQ`). Unpaired leftovers and internal channels in the
+  project list (e.g. "MasterDimmen") made the gateway reject the whole sign-in
+  with `INDICATION` / `STATE -12`, so setup failed with "No channel states received".
+- Report a rejected sign-in as such instead of waiting for the timeout.
+- Fall back to the previous behavior if the gateway does not answer the channel query.
+
 ## 0.1.3
 
 - Use the owner-supplied Gira eNet artwork without the previously added frame.
