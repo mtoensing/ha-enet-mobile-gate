@@ -209,3 +209,39 @@ def test_active_items_only_used_channels():
     }
     assert [i["NUMBER"] for i in active_items(project)] == [16, 23, 42]
     assert [i["NUMBER"] for i in active_items(project, {16, 17})] == [16]
+
+
+@pytest.mark.asyncio
+async def test_silent_channels_after_sign_in_do_not_fail():
+    """Push-button actuators never report; a confirmed sign-in is enough."""
+
+    async def handler(request, writer):
+        assert request["CMD"] == "ITEM_VALUE_SIGN_IN_REQ"
+        writer.write(frame({"CMD": "ITEM_VALUE_SIGN_IN_RES", "ITEMS": request["ITEMS"]}))
+        await writer.drain()
+        await asyncio.sleep(1)
+
+    async with gateway(handler) as client:
+        assert await client.states([17, 18]) == {}
+
+
+@pytest.mark.asyncio
+async def test_partial_states_after_sign_in():
+    async def handler(request, writer):
+        writer.write(frame({"CMD": "ITEM_VALUE_SIGN_IN_RES", "ITEMS": request["ITEMS"]}))
+        writer.write(frame({"CMD": "ITEM_UPDATE_IND", "VALUES": [{"NUMBER": "16", "VALUE": "40"}]}))
+        await writer.drain()
+        await asyncio.sleep(1)
+
+    async with gateway(handler) as client:
+        assert await client.states([16, 18]) == {16: {"NUMBER": "16", "VALUE": "40"}}
+
+
+@pytest.mark.asyncio
+async def test_no_answer_at_all_still_fails():
+    async def handler(request, writer):
+        await asyncio.sleep(1)
+
+    async with gateway(handler) as client:
+        with pytest.raises(GatewayError, match="No channel states received"):
+            await client.states([16])

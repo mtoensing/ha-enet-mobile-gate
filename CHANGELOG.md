@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0-funkbus2
+
+- Setup no longer fails with "No channel states received" when the gateway
+  confirms the sign-in but no channel reports a state (e.g. an installation with
+  only push-button actuators that are not yet configured as such). Silent
+  channels stay unavailable and are logged with a hint to the control mode option.
+  Setup still fails if the gateway does not answer at all.
+
 ## 0.3.0-funkbus1
 
 - Control mode per blind channel in the options: eNet, short moves via separate
